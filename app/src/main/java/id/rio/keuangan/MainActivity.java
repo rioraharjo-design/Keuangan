@@ -6,7 +6,11 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -31,7 +35,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("keuangan", MODE_PRIVATE);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0D0E11);
+        web.setBackgroundColor(0xFFF3F6F4);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -47,6 +51,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        applyBars(false);
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -60,6 +65,27 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
+    }
+
+    private void applyBars(boolean dark) {
+        Window w = getWindow();
+        int bg = dark ? 0xFF0D0E11 : 0xFFF3F6F4;
+        int nav = dark ? 0xFF121418 : 0xFFFFFFFF;
+        w.setStatusBarColor(bg);
+        w.setNavigationBarColor(nav);
+        web.setBackgroundColor(bg);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(dark ? 0 : mask, mask);
+            }
+        } else {
+            View d = w.getDecorView();
+            int f = d.getSystemUiVisibility();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            d.setSystemUiVisibility(dark ? (f & ~light) : (f | light));
+        }
     }
 
     private void reply(final String id, final boolean ok, final String text) {
@@ -117,6 +143,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void put(String key, String value) {
             prefs.edit().putString(key, value).apply();
+        }
+
+        @JavascriptInterface
+        public void setBars(final boolean dark) {
+            runOnUiThread(() -> applyBars(dark));
         }
 
         @JavascriptInterface
